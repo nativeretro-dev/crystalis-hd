@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           sudo apt-get update
-          sudo apt-get install -y cmake ninja-build libasound2-dev libpulse-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev libwayland-dev libxkbcommon-dev libdrm-dev libgbm-dev libgl1-mesa-dev libegl1-mesa-dev libdecor-0-dev libudev-dev libdbus-1-dev
+          sudo apt-get install -y cmake ninja-build libasound2-dev libpulse-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev libwayland-dev libxkbcommon-dev libdrm-dev libgbm-dev libgl1-mesa-dev libegl1-mesa-dev libdecor-0-dev libudev-dev libdbus-1-dev libxtest-dev libxinerama-dev libxxf86vm-dev
       - run: cmake -S . -B build -G Ninja -DCMAKE_C_COMPILER=gcc && cmake --build build
       - run: |
           d=CrystalisHD-linux-x86_64; mkdir -p $d/lib
