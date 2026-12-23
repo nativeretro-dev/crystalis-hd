@@ -36,11 +36,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: windows, path: CrystalisHD-windows-x86_64.zip }
   macos:
-    strategy: { matrix: { include: [ { os: macos-15, arch: arm64 }, { os: macos-15-intel, arch: x86_64 } ] } }
+    strategy: { matrix: { include: [ { os: macos-15, arch: arm64 } ] } }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-      - run: brew install libomp cmake ninja
+      - run: brew install libomp ninja
       - run: cmake -S . -B build -G Ninja && cmake --build build
       - run: |
           d=CrystalisHD-macos-${{ matrix.arch }}; mkdir -p $d/lib
