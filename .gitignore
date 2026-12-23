@@ -1,0 +1,9 @@
+*.nes
+*.sav
+*.sav.bak
+*.state
+crystalis.cfg
+crystalis.opts
+crystalis.rom
+replay*.raw
+build/

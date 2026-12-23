@@ -1,0 +1,61 @@
+name: build
+on:
+  push: { tags: ['v*'] }
+  workflow_dispatch:
+permissions: { contents: write }
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build libasound2-dev libpulse-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxss-dev libxfixes-dev libwayland-dev libxkbcommon-dev libdrm-dev libgbm-dev libgl1-mesa-dev libegl1-mesa-dev libdecor-0-dev libudev-dev libdbus-1-dev
+      - run: cmake -S . -B build -G Ninja && cmake --build build
+      - run: |
+          d=CrystalisHD-linux-x86_64; mkdir -p $d/lib
+          cp build/crystalis $d/ && strip $d/crystalis
+          cp "$(ldd $d/crystalis | awk '/libgomp/{print $3}')" $d/lib/
+          patchelf --set-rpath '$ORIGIN/lib' $d/crystalis || true
+          cp README.txt $d/; tar czf $d.tar.gz $d
+      - uses: actions/upload-artifact@v4
+        with: { name: linux, path: CrystalisHD-linux-x86_64.tar.gz }
+  windows:
+    runs-on: windows-latest
+    defaults: { run: { shell: 'msys2 {0}' } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with: { msystem: MINGW64, install: 'mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja zip' }
+      - run: cmake -S . -B build -G Ninja && cmake --build build
+      - run: |
+          d=CrystalisHD-windows-x86_64; mkdir $d
+          cp build/crystalis.exe $d/ && strip $d/crystalis.exe
+          cp README.txt $d/; zip -r $d.zip $d
+      - uses: actions/upload-artifact@v4
+        with: { name: windows, path: CrystalisHD-windows-x86_64.zip }
+  macos:
+    strategy: { matrix: { include: [ { os: macos-14, arch: arm64 }, { os: macos-13, arch: x86_64 } ] } }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install libomp cmake ninja
+      - run: cmake -S . -B build -G Ninja && cmake --build build
+      - run: |
+          d=CrystalisHD-macos-${{ matrix.arch }}; mkdir -p $d/lib
+          cp build/crystalis $d/
+          cp "$(brew --prefix libomp)/lib/libomp.dylib" $d/lib/
+          install_name_tool -change "$(otool -L $d/crystalis | awk '/libomp/{print $1}')" @executable_path/lib/libomp.dylib $d/crystalis
+          codesign --force --sign - $d/lib/libomp.dylib $d/crystalis
+          cp README.txt $d/; tar czf $d.tar.gz $d
+      - uses: actions/upload-artifact@v4
+        with: { name: macos-${{ matrix.arch }}, path: 'CrystalisHD-macos-*.tar.gz' }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: out, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with: { files: out/*, draft: false, prerelease: true }
