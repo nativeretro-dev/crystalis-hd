@@ -45,5 +45,5 @@ else()
   target_link_options(crystalis PRIVATE -fopenmp)
 endif()
 if(WIN32)
-  target_link_options(crystalis PRIVATE -static)
+  target_link_options(crystalis PRIVATE -static-libgcc)      # libgomp and winpthreads ship beside the .exe
 endif()
